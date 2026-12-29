@@ -1,0 +1,12 @@
+[submodule "shipment-service"]
+	path = shipment-service
+	url = https://github.com/Malindi-kaveesha/shipment-service.git
+	branch = main
+[submodule "booking-service"]
+	path = booking-service
+	url = https://github.com/Malindi-kaveesha/booking-service.git
+	branch = main
+[submodule "document-service"]
+	path = document-service
+	url = https://github.com/Malindi-kaveesha/document-service.git
+	branch = main

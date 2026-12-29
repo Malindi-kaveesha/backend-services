@@ -1,0 +1,12 @@
+# Template .gitmodules for backend-services parent repository.
+# Run ../scripts/setup-github-submodules.ps1 -GitHubOwner <your-username> to initialize real submodules.
+
+[submodule "shipment-service"]
+	path = shipment-service
+	url = https://github.com/Malindi-kaveesha/shipment-service.git
+[submodule "booking-service"]
+	path = booking-service
+	url = https://github.com/Malindi-kaveesha/booking-service.git
+[submodule "document-service"]
+	path = document-service
+	url = https://github.com/Malindi-kaveesha/document-service.git

@@ -1,0 +1,60 @@
+name: Build & Deploy Business Services to Azure (OIDC)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # Required for Microsoft Entra ID OIDC token exchange
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build business microservices
+        run: mvn clean package -DskipTests
+
+      - name: Login to Azure via OIDC (Entra ID Federated Identity)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify federated Azure identity
+        run: az account show --query "{subscriptionId:id, name:name}"
+
+      - name: Upload JAR artifacts to Azure Blob Storage
+        run: |
+          for svc in shipment-service booking-service document-service; do
+            az storage blob upload \
+              --auth-mode login \
+              --account-name "${{ secrets.AZURE_STORAGE_ACCOUNT }}" \
+              --container-name "artifacts" \
+              --name "services/$svc.jar" \
+              --file "$svc/target/$svc-1.0.0.jar" \
+              --overwrite
+          done
+
+      - name: Trigger horizontal VMSS rolling upgrade per microservice
+        run: |
+          for vmss in vmss-shipment-service vmss-booking-service vmss-document-service; do
+            az vmss update-instances \
+              --resource-group "${{ secrets.AZURE_RESOURCE_GROUP }}" \
+              --name "$vmss" \
+              --instance-ids "*" || true
+          done
